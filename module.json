@@ -1,0 +1,22 @@
+{
+  "id": "dragupload",
+  "name": "dragupload",
+  "title": "Drag Upload (Get Over Here!) — Foundry VTT v14",
+  "description": "Drag files or supported image URLs onto the canvas to create Tiles, Tokens, Journal Pins, and Ambient Sounds.",
+  "version": "3.0.0-v14.1",
+  "compatibility": {
+    "minimum": "14",
+    "verified": "14.370"
+  },
+  "authors": [
+    { "name": "Cody Swendrowski" },
+    { "name": "Amir Arad" },
+    { "name": "Foundry VTT v14 compatibility port" }
+  ],
+  "license": "GPL-3.0-or-later",
+  "readme": "README.md",
+  "url": "https://github.com/amir-arad/FoundryVTT-Drag-Upload/",
+  "esmodules": [
+    "dragupload.js"
+  ]
+}
