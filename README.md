@@ -1,55 +1,51 @@
-# Drag Upload (Get Over Here!) — Foundry VTT v14 port
+# Drag Upload for Foundry VTT 14
 
-This is a Foundry Virtual Tabletop v14 compatibility port of the public **FoundryVTT-Drag-Upload** module by Cody Swendrowski and Amir Arad.
+Drag Upload lets you drop an image or video straight onto a scene and decide what Foundry should make from it. You do not have to switch to the Token, Notes, or Tile controls first. The same choice window appears wherever you drop the file on the canvas.
 
-## Features
+## What happens when you drop a file?
 
-Drop a supported file from your computer, or drag a direct HTTP(S) file URL, onto the active Foundry canvas:
+For an image or video, Drag Upload asks what you want to create:
 
-- **Audio file** (`mp3`, `wav`, `ogg`, `flac`, and other extensions recognised by Foundry): creates an Ambient Sound.
-- **Image or video on the Token layer**: asks which Actor type to create, then creates an Actor and Token. The `Token without Actor` option creates a standalone Token.
-- **Image or video on the Notes layer**: creates a Journal Entry with an image page and places a Note pin.
-- **Image or video on other canvas layers**: creates a Tile using the original image/video dimensions, scaled to the scene grid.
+- **Image / Tile** places it on the scene as a Tile.
+- **NPC** creates an NPC Actor and places its Token at the drop point.
+- **Actor** creates a regular Actor and places its Token at the drop point. If your game system has several possible Actor types, Drag Upload lets you choose the one you need.
 
-## Drop modifiers
+The module checks your game system's registered Actor types. It uses the system's NPC type when it can identify one. If the system calls NPCs something else, it offers the available types rather than guessing.
 
-- **Shift**: do not snap the created object to the grid.
-- **Alt**: create the object hidden.
-- **Ctrl** (Windows/Linux) or **Cmd** (macOS): place a Tile at the scene's foreground elevation. Foundry v14 no longer has the old separate Foreground Tile layer.
+Audio files are handled separately: dropping an audio file creates an Ambient Sound at that location. There is no extra dialog for audio.
 
-Only the first file is used when multiple files are dropped at once, matching the original module's behaviour.
+You can also drag a direct link to an image or video from a web browser, as long as the URL points to an actual supported file.
+
+## Handy drop keys
+
+- Hold **Shift** to place the Tile or Token without snapping it to the grid.
+- Hold **Alt** to create the Tile, Token, or Ambient Sound as hidden.
+- Hold **Ctrl** on Windows/Linux, or **Cmd** on macOS, to place a Tile at the scene's foreground elevation.
 
 ## Installation
 
-1. Stop or close Foundry VTT.
-2. Unzip this archive into your Foundry user-data `Data/modules` directory.
-3. Confirm that the extracted folder is named `dragupload` and contains `module.json` and `dragupload.js` directly inside it.
-4. Start Foundry VTT v14, open **Setup → Add-on Modules**, and enable **Drag Upload (Get Over Here!) — Foundry VTT v14** in your world.
-5. In **Configure Settings → Module Settings → Drag Upload**, check the upload destination and upload folder. For S3, set the bucket name.
+1. Download the ZIP file and close Foundry VTT.
+2. Open your Foundry user-data folder, then open `Data/modules`.
+3. Extract the ZIP there. You should end up with a folder named `dragupload` containing `module.json` and `dragupload.js`.
+4. Start Foundry, open your world, and enable **Drag Upload** under **Manage Modules**.
+5. Open **Configure Settings → Module Settings → Drag Upload** to check the upload destination and folder. You only need to set an S3 bucket when you use S3 storage.
 
-An existing install of the original module should be disabled before enabling this port. Do not keep both modules enabled at the same time because they share the same module ID and settings namespace.
+If you already have an older copy installed, disable it before enabling this version. Both versions use the same module ID, so they should not be enabled together.
 
-## Permissions and storage
+## Upload location and permissions
 
-Users need the relevant Foundry permissions to create Tiles, Tokens, Actors, Journal Entries, Notes, or Ambient Sounds. Uploading local files also requires file-upload permission. External URL drops do not upload a local copy; the URL is referenced directly and must be accessible to Foundry clients.
+By default, uploaded files are saved under `dragupload/uploaded` in Foundry's data storage. The module creates separate folders for Tokens, Tiles, and Ambient Sounds as needed. You can change the destination and folder in the module settings.
 
-Supported storage destinations are Foundry's `data` source and S3. The original Forge-specific source is retained when The Forge is detected, but Forge-hosted behaviour has not been tested as part of this port.
+Creating an Actor and Token requires the relevant permissions in your world. Uploading a file from your computer also requires file-upload permission. A direct web URL is used as-is; Foundry and the people viewing the scene must be able to reach that URL.
 
-## Important compatibility notes
+## Compatibility notes
 
-- The old Foundry `DragDrop` / private `canvas._onDrop` interception has been replaced by narrowly scoped DOM listeners. The listeners only take over recognised external files and direct HTTP(S) file URLs; Foundry's internal drag/drop payloads are left to Foundry.
-- Tiles use the v14 `texture.src` and `elevation` data fields. The old `overhead` flag and separate background/foreground layer switching are not used.
-- Journal images are stored as `JournalEntryPage` image pages and Notes reference the page via `pageId`.
-- Actor type choices come from the active system's Actor data models.
+This version has been adapted for Foundry VTT 14. It uses the V14 dialog and document APIs, and it does not rely on the active canvas layer to decide what a dropped image becomes.
 
-## Verification status
+The module has been checked for JavaScript syntax and package structure, but it has not been run inside a live Foundry VTT 14 world. Please try it in a copy of your world or make a backup before using it in a game. Game systems can define their own Actor types and permissions, so those parts should be tested with the system you use.
 
-The JavaScript was syntax-checked with Node.js and the manifest was checked as valid JSON. This archive has **not** been executed inside a live Foundry VTT v14 world. Test it in a duplicate world or backup first, particularly with your game system and storage provider. Please check the browser console after the first test drop if your system has non-standard Actor types or custom permissions.
+## Original project and licence
 
-## Original project
+This module is based on [FoundryVTT-Drag-Upload by Amir Arad](https://github.com/amir-arad/FoundryVTT-Drag-Upload/), with code originating from the earlier project by Cody Swendrowski.
 
-https://github.com/amir-arad/FoundryVTT-Drag-Upload/
-
-## License
-
-GPL-3.0-or-later. See `LICENSE`.
+It is distributed under the **GNU General Public License v3.0 or later**. See the `LICENSE` file for the full licence text.

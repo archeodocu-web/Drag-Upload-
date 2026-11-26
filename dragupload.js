@@ -6,7 +6,6 @@
 const MODULE_ID = "dragupload";
 const DEFAULT_FOLDER = "dragupload/uploaded";
 const SUBFOLDERS = ["tokens", "tiles", "ambient", "journals"];
-const ACTORLESS_TYPE = "__dragupload_actorless__";
 
 let boardElement = null;
 let dropListener = null;
@@ -233,24 +232,50 @@ async function handleDroppedFile(event, file) {
   }
 
   const kind = fileKind(file);
-  const layerName = getActiveLayerName();
 
+  // Audio keeps its original one-step workflow. Every image or video, however,
+  // gets the same choice dialog no matter which canvas layer is currently active.
   if (kind === "audio") {
     await createAmbientAudio(event, file);
-  } else if (layerName.includes("token")) {
-    await createActorToken(event, file, kind);
-  } else if (layerName.includes("note")) {
-    await createJournalPin(event, file, kind);
-  } else {
-    // V14 no longer has separate background and foreground tile layers.
-    // Ctrl/Cmd while dropping places the tile at the scene's foreground elevation.
+    return;
+  }
+
+  const choice = await chooseDropAction(file);
+  if (!choice) return;
+
+  if (choice === "image") {
+    // V14 no longer has separate background and foreground Tile layers.
+    // Ctrl/Cmd while dropping places the Tile at the scene's foreground elevation.
     await createTile(event, file, kind, Boolean(event.ctrlKey || event.metaKey));
+  } else if (choice === "npc") {
+    await createActorToken(event, file, kind, "npc");
+  } else if (choice === "actor") {
+    await createActorToken(event, file, kind, "actor");
   }
 }
 
-function getActiveLayerName() {
-  const layer = canvas.activeLayer;
-  return `${layer?.constructor?.name || ""} ${layer?.name || ""}`.toLowerCase();
+function escapeHtml(value) {
+  return String(value ?? "").replace(/[&<>"']/g, character => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  })[character]);
+}
+
+async function chooseDropAction(file) {
+  const filename = escapeHtml(file?.name || "your file");
+  return foundry.applications.api.DialogV2.wait({
+    window: { title: "What should this file become?" },
+    content: `<p>You dropped <strong>${filename}</strong>. What would you like to create?</p>`,
+    buttons: [
+      { action: "image", label: "Image / Tile", default: true },
+      { action: "npc", label: "NPC" },
+      { action: "actor", label: "Actor" }
+    ],
+    rejectClose: false
+  });
 }
 
 async function uploadFile(file, destination) {
@@ -419,49 +444,31 @@ async function createJournalPin(event, file, kind) {
   }
 }
 
-async function createActorToken(event, file, kind) {
+async function createActorToken(event, file, kind, purpose) {
   if (!game.user?.can?.("TOKEN_CREATE")) {
     ui.notifications.warn("Drag Upload: You do not have permission to create Tokens.");
     return;
   }
+  if (!game.user?.can?.("ACTOR_CREATE")) {
+    ui.notifications.warn("Drag Upload: You do not have permission to create Actors.");
+    return;
+  }
 
-  const response = await uploadFile(file, "tokens");
-  const type = await chooseActorType();
+  // Ask for the Actor type before uploading, so cancelling the type selection
+  // does not leave an unused file in the upload directory.
+  const type = await chooseActorType(purpose);
   if (!type) return;
 
+  const response = await uploadFile(file, "tokens");
   const point = getCanvasPoint(event);
   const tokenTexture = { src: response.path };
   const tokenName = file.name.replace(/\.[^.]+$/, "") || file.name;
-  const tokenImage = kind === "image" ? response.path : (CONFIG.Actor?.defaultToken || "icons/svg/mystery-man.svg");
-
-  if (type === ACTORLESS_TYPE) {
-    const gridSize = getGridSize();
-    const topLeft = snapPoint({ x: point.x - gridSize / 2, y: point.y - gridSize / 2 }, event);
-    const tokenData = {
-      name: tokenName,
-      x: topLeft.x,
-      y: topLeft.y,
-      width: 1,
-      height: 1,
-      actorId: null,
-      actorLink: false,
-      texture: tokenTexture,
-      hidden: Boolean(event.altKey)
-    };
-    canvas.tokens?.activate?.();
-    await canvas.scene.createEmbeddedDocuments("Token", [tokenData]);
-    return;
-  }
-
-  if (!game.user?.can?.("ACTOR_CREATE")) {
-    ui.notifications.warn("Drag Upload: You can create Tokens but do not have permission to create Actors.");
-    return;
-  }
+  const actorImage = kind === "image" ? response.path : (CONFIG.Actor?.defaultToken || "icons/svg/mystery-man.svg");
 
   const actor = await Actor.implementation.create({
     name: tokenName,
     type,
-    img: tokenImage,
+    img: actorImage,
     prototypeToken: { texture: tokenTexture }
   });
 
@@ -494,26 +501,72 @@ async function createActorToken(event, file, kind) {
   }
 }
 
-async function chooseActorType() {
-  const configuredTypes = CONFIG.Actor?.dataModels;
-  let types = Array.isArray(configuredTypes) ? [...configuredTypes] : Object.keys(configuredTypes || {});
-  if (!types.length) {
-    const declaredTypes = Actor.implementation?.TYPES;
-    types = Array.isArray(declaredTypes) ? [...declaredTypes] : Object.keys(declaredTypes || {});
-  }
-  const choices = [...new Set(types.filter(Boolean)), ACTORLESS_TYPE];
-  if (choices.length === 1) return choices[0];
+function getAvailableActorTypes() {
+  const dataModels = CONFIG.Actor?.dataModels || {};
+  return Object.keys(dataModels).map(type => ({
+    type,
+    label: CONFIG.Actor?.typeLabels?.[type] || type
+  }));
+}
 
-  const buttons = choices.map(type => ({
-    action: type,
-    label: type === ACTORLESS_TYPE ? "Token without Actor" : (CONFIG.Actor?.typeLabels?.[type] || type),
-    default: type === choices[0]
+function normalizeActorType(value) {
+  return String(value || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+}
+
+function isNpcActorType(entry) {
+  const key = normalizeActorType(entry.type);
+  const label = normalizeActorType(entry.label);
+  return [key, label].some(value =>
+    value === "npc" || value.includes("nonplayercharacter") || value === "monster" || value === "creature"
+  );
+}
+
+function isPlayerActorType(entry) {
+  const key = normalizeActorType(entry.type);
+  const label = normalizeActorType(entry.label);
+  return [key, label].some(value =>
+    value === "character" || value === "pc" || value === "player" || value === "actor"
+  );
+}
+
+async function chooseActorType(purpose) {
+  const allTypes = getAvailableActorTypes();
+  if (!allTypes.length) {
+    ui.notifications.error("Drag Upload: This game system has not registered any Actor types.");
+    return null;
+  }
+
+  const npcTypes = allTypes.filter(isNpcActorType);
+  const nonNpcTypes = allTypes.filter(entry => !isNpcActorType(entry));
+  let candidates;
+
+  if (purpose === "npc") {
+    candidates = npcTypes.length ? npcTypes : allTypes;
+  } else {
+    const playerTypes = nonNpcTypes.filter(isPlayerActorType);
+    candidates = playerTypes.length ? playerTypes : (nonNpcTypes.length ? nonNpcTypes : allTypes);
+  }
+
+  if (candidates.length === 1) return candidates[0].type;
+
+  const title = purpose === "npc" ? "Choose the NPC type" : "Choose the Actor type";
+  const description = purpose === "npc" && npcTypes.length === 0
+    ? "This game system does not define a type named NPC. Choose the Actor type you want to use for this NPC."
+    : purpose === "actor" && candidates.length > 1
+      ? "Choose which kind of Actor you want to create."
+      : "Choose the Actor type for the Token.";
+
+  const buttons = candidates.map((entry, index) => ({
+    action: entry.type,
+    label: entry.label,
+    default: index === 0
   }));
 
   return foundry.applications.api.DialogV2.wait({
-    window: { title: "Create Token from dropped file" },
-    content: "<p>Choose the Actor type for this Token.</p>",
+    window: { title },
+    content: `<p>${escapeHtml(description)}</p>`,
     buttons,
     rejectClose: false
   });
 }
+

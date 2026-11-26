@@ -1,17 +1,23 @@
 {
   "id": "dragupload",
   "name": "dragupload",
-  "title": "Drag Upload (Get Over Here!) — Foundry VTT v14",
-  "description": "Drag files or supported image URLs onto the canvas to create Tiles, Tokens, Journal Pins, and Ambient Sounds.",
-  "version": "3.0.0-v14.1",
+  "title": "Drag Upload — Foundry VTT 14",
+  "description": "Drop an image or video onto any canvas layer and choose whether to create a Tile, NPC, or Actor. Audio files become Ambient Sounds.",
+  "version": "3.0.0-v14.2",
   "compatibility": {
     "minimum": "14",
     "verified": "14.370"
   },
   "authors": [
-    { "name": "Cody Swendrowski" },
-    { "name": "Amir Arad" },
-    { "name": "Foundry VTT v14 compatibility port" }
+    {
+      "name": "Cody Swendrowski"
+    },
+    {
+      "name": "Amir Arad"
+    },
+    {
+      "name": "Foundry VTT v14 compatibility port"
+    }
   ],
   "license": "GPL-3.0-or-later",
   "readme": "README.md",
