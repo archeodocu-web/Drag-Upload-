@@ -49,3 +49,6 @@ The module has been checked for JavaScript syntax and package structure, but it 
 This module is based on [FoundryVTT-Drag-Upload by Amir Arad](https://github.com/amir-arad/FoundryVTT-Drag-Upload/), with code originating from the earlier project by Cody Swendrowski.
 
 It is distributed under the **GNU General Public License v3.0 or later**. See the `LICENSE` file for the full licence text.
+
+<img width="3440" height="1440" alt="grafik" src="https://github.com/user-attachments/assets/bf960d5d-397e-44d6-8488-1312e1b9027a" />
+
