@@ -42,8 +42,6 @@ Creating an Actor and Token requires the relevant permissions in your world. Upl
 
 This version has been adapted for Foundry VTT 14. It uses the V14 dialog and document APIs, and it does not rely on the active canvas layer to decide what a dropped image becomes.
 
-The module has been checked for JavaScript syntax and package structure, but it has not been run inside a live Foundry VTT 14 world. Please try it in a copy of your world or make a backup before using it in a game. Game systems can define their own Actor types and permissions, so those parts should be tested with the system you use.
-
 ## Original project and licence
 
 This module is based on [FoundryVTT-Drag-Upload by Amir Arad](https://github.com/amir-arad/FoundryVTT-Drag-Upload/), with code originating from the earlier project by Cody Swendrowski.
